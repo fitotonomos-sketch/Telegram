@@ -14,9 +14,6 @@ class Settings(BaseSettings):
     telegram_api_hash: str | None = None
     telegram_owner_ids: str = ""
     web_app_url: str = ""
-    supabase_url: str | None = None
-    supabase_service_role_key: str | None = None
-    supabase_storage_bucket: str = "alpha-telegram-archives"
     public_base_url: str = ""
     max_messages_per_dialog: int = 10000
     download_media: bool = False

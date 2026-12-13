@@ -15,7 +15,7 @@
     </form></section></main>
   <main id="app" class="app-shell hidden">
     <aside class="sidebar">
-      <header class="side-head"><div><span class="brand-mark small">A</span><strong>ALPHA TELEGRAM</strong></div><button id="logout" class="icon-btn" title="خروج">↪</button></header>
+      <header class="side-head"><div><span class="brand-mark small">A</span><strong>ALPHA TELEGRAM</strong></div><div class="head-actions"><button id="backup-open" class="secondary backup-open" type="button">آرشیو بک‌آپ</button><button id="logout" class="icon-btn" title="خروج">↪</button></div></header>
       <section class="account-section"><div class="section-title"><span>حساب‌های متصل</span><span id="account-count" class="counter">0</span></div>
         <select id="account-select" aria-label="انتخاب حساب"></select><div class="account-actions"><button id="profile-open" class="secondary" type="button">پروفایل حساب</button></div>
       </section>
@@ -48,6 +48,7 @@
     <button id="password-save" class="secondary" type="button">تغییر رمز تلگرام</button>
     <p class="hint">شماره تلفن از تلگرام خوانده می‌شود؛ تغییر شماره نیازمند فرایند رسمی تأیید شماره در تلگرام است.</p>
   </form></dialog>
+  <dialog id="backup-dialog" class="backup-dialog"><div class="backup-dialog-head"><div><span class="eyebrow">NEON PERSISTENT ARCHIVE</span><h2>نسخه‌های پشتیبان</h2><p class="muted">آرشیوها مستقل از اتصال حساب نگهداری می‌شوند.</p></div><button id="backup-close" class="icon-btn" type="button">×</button></div><div id="backup-list" class="backup-list"><p class="muted">در حال بارگذاری...</p></div></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/static/app.js"></script>
 </body></html>

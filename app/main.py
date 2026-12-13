@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,8 +14,7 @@ from .models import TelegramAccount, BackupRun, ArchiveFile, ActivityLog
 from .security import require_admin, password_matches, create_token, encrypt_secret
 from .repository import get_effective, set_setting
 from .telegram_bot import BotManager
-from .backup import run_backup
-from .storage import SupabaseStorage
+from .backup import run_backup, schedule_backup
 from .web_client import router as web_client_router
 
 settings = get_settings()
@@ -52,10 +51,6 @@ class TelegramConfig(BaseModel):
 class BotConfig(BaseModel):
     bot_token: str = Field(min_length=20, max_length=300)
 
-class SupabaseConfig(BaseModel):
-    url: str
-    service_role_key: str
-
 class BackupRequest(BaseModel):
     account_id: int | None = None
     all_accounts: bool = False
@@ -76,15 +71,13 @@ async def login(body: LoginBody):
 
 @app.get("/api/config/status", dependencies=[Depends(require_admin)])
 async def config_status(db: AsyncSession = Depends(get_db)):
-    keys = ["telegram_api_id", "telegram_api_hash", "telegram_bot_token", "supabase_url", "supabase_service_role_key"]
+    keys = ["telegram_api_id", "telegram_api_hash", "telegram_bot_token"]
     values = {}
     for key in keys:
         env_map = {
             "telegram_api_id": settings.telegram_api_id,
             "telegram_api_hash": settings.telegram_api_hash,
             "telegram_bot_token": settings.telegram_bot_token,
-            "supabase_url": settings.supabase_url,
-            "supabase_service_role_key": settings.supabase_service_role_key,
         }
         value = await get_effective(db, key, str(env_map[key]) if env_map[key] is not None else None)
         values[key] = bool(value)
@@ -102,12 +95,6 @@ async def update_bot_config(body: BotConfig, db: AsyncSession = Depends(get_db))
     await bot_manager.start(body.bot_token)
     return {"success": True, "message": "Bot token updated and polling restarted."}
 
-@app.put("/api/config/supabase", dependencies=[Depends(require_admin)])
-async def update_supabase_config(body: SupabaseConfig, db: AsyncSession = Depends(get_db)):
-    await set_setting(db, "supabase_url", body.url.rstrip("/"))
-    await set_setting(db, "supabase_service_role_key", body.service_role_key)
-    return {"success": True, "message": "Supabase settings saved. Restart recommended if storage client settings changed."}
-
 @app.get("/api/system/health", dependencies=[Depends(require_admin)])
 async def system_health(db: AsyncSession = Depends(get_db)):
     api_id = await get_effective(db, "telegram_api_id", str(settings.telegram_api_id or ""))
@@ -118,7 +105,6 @@ async def system_health(db: AsyncSession = Depends(get_db)):
         "telegram_api_configured": bool(api_id and api_hash),
         "bot_configured": bool(bot_token),
         "bot_polling": bool(bot_manager.task and not bot_manager.task.done()),
-        "supabase_storage_configured": await SupabaseStorage().configured(),
         "database": "connected"
     }
 
@@ -136,9 +122,10 @@ async def delete_account(account_id: int, db: AsyncSession = Depends(get_db)):
     account = await db.get(TelegramAccount, account_id)
     if not account:
         raise HTTPException(404, "Account not found")
-    await db.delete(account)
+    account.connected = False
+    account.encrypted_session = ""
     await db.commit()
-    return {"success": True}
+    return {"success": True, "archives_preserved": True}
 
 @app.post("/api/backups", dependencies=[Depends(require_admin)])
 async def create_backup(body: BackupRequest, db: AsyncSession = Depends(get_db)):
@@ -155,7 +142,7 @@ async def create_backup(body: BackupRequest, db: AsyncSession = Depends(get_db))
         raise HTTPException(400, "No connected accounts")
     tasks = []
     for account_id in ids:
-        task = asyncio.create_task(run_backup(account_id))
+        task = await schedule_backup(account_id)
         tasks.append(task)
     return {"success": True, "queued_accounts": ids, "message": "Backup jobs accepted."}
 
@@ -193,11 +180,11 @@ async def archive_download(archive_id: int, db: AsyncSession = Depends(get_db)):
     row = await db.get(ArchiveFile, archive_id)
     if not row:
         raise HTTPException(404, "Archive not found")
-    try:
-        url = await SupabaseStorage().signed_url(row.storage_path, 300)
-    except Exception as exc:
-        raise HTTPException(503, f"Storage unavailable: {type(exc).__name__}")
-    return {"url": url, "expires_in": 300, "filename": row.filename}
+    if row.content_data is None:
+        raise HTTPException(410, "Legacy archive bytes are not in Neon. New backups are Neon-only.")
+    disposition = "inline" if row.content_type.startswith("text/html") else "attachment"
+    headers = {"Content-Disposition": disposition + '; filename="' + row.filename + '"'}
+    return StreamingResponse(iter([bytes(row.content_data)]), media_type=row.content_type, headers=headers)
 
 @app.get("/api/contacts", dependencies=[Depends(require_admin)])
 async def contacts(account_id: int, db: AsyncSession = Depends(get_db)):

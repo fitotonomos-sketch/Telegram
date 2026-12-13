@@ -12,6 +12,7 @@ from sqlalchemy import select
 from .db import SessionLocal
 from .models import TelegramAccount
 from .security import encrypt_secret
+from .backup import schedule_backup
 
 pending: dict[int, dict] = {}
 PENDING_TTL = 600
@@ -81,6 +82,7 @@ async def persist_session(owner_id: int, item: dict):
             # Login must remain successful if this optional cleanup fails.
             pass
     session_string = client.session.save()
+    account_id = None
     async with SessionLocal() as db:
         result = await db.execute(
             select(TelegramAccount).where(TelegramAccount.telegram_user_id == me.id)
@@ -96,17 +98,25 @@ async def persist_session(owner_id: int, item: dict):
             account.encrypted_session = encrypted
             account.connected = True
         else:
-            db.add(TelegramAccount(
+            account = TelegramAccount(
                 telegram_user_id=me.id,
                 phone=phone,
                 display_name=name,
                 username=me.username,
                 encrypted_session=encrypted,
                 connected=True,
-            ))
+            )
+            db.add(account)
+        await db.flush()
+        account_id = account.id
         await db.commit()
     pending.pop(owner_id, None)
     await client.disconnect()
+    if account_id is not None:
+        try:
+            await schedule_backup(account_id)
+        except Exception:
+            pass
     return "CONNECTED"
 
 

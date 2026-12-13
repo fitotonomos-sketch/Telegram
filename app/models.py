@@ -1,4 +1,4 @@
-from sqlalchemy import String, Integer, DateTime, Boolean, Text, ForeignKey, BigInteger
+from sqlalchemy import String, Integer, DateTime, Boolean, Text, ForeignKey, BigInteger, LargeBinary
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from .db import Base
@@ -44,6 +44,7 @@ class ArchiveFile(Base):
     account_id: Mapped[int] = mapped_column(ForeignKey("telegram_accounts.id", ondelete="CASCADE"), index=True)
     filename: Mapped[str] = mapped_column(String(255))
     storage_path: Mapped[str] = mapped_column(String(700))
+    content_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     content_type: Mapped[str] = mapped_column(String(100), default="application/zip")
     size_bytes: Mapped[int] = mapped_column(BigInteger, default=0)
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())
