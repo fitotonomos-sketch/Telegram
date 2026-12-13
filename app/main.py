@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +16,7 @@ from .repository import get_effective, set_setting
 from .telegram_bot import BotManager
 from .backup import run_backup
 from .storage import SupabaseStorage
+from .web_client import router as web_client_router
 
 settings = get_settings()
 logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO),
@@ -31,6 +34,8 @@ async def lifespan(app: FastAPI):
     await bot_manager.stop()
 
 app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan, docs_url="/docs")
+app.mount("/static", StaticFiles(directory="web/static"), name="static")
+app.include_router(web_client_router)
 if settings.cors_origins:
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                        allow_credentials=True, allow_methods=["GET","POST","PUT","DELETE"],
@@ -57,7 +62,7 @@ class BackupRequest(BaseModel):
 
 @app.get("/")
 async def root():
-    return {"service": settings.app_name, "status": "online", "docs": "/docs"}
+    return FileResponse("web/index.html")
 
 @app.get("/health")
 async def health():
