@@ -77,8 +77,7 @@ def verify_telegram_init_data(raw: str) -> int:
         owner_id = int(user["id"])
     except Exception:
         raise HTTPException(401, "Telegram user identity is missing")
-    if owner_id not in settings.owner_ids:
-        raise HTTPException(403, "This private Mini App is not enabled for this account")
+   
     return owner_id
 
 
