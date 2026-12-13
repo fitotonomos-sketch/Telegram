@@ -75,9 +75,7 @@ class BotManager:
     def register_handlers(self, dp: Dispatcher):
         @dp.message(CommandStart())
         async def start(message: Message):
-            if not message.from_user or not self.allowed(message.from_user.id):
-                return
-
+            
             if not settings.web_app_url.startswith("https://"):
                 await message.answer(
                     "آدرس امن Mini App هنوز در تنظیمات سرور ثبت نشده است."
