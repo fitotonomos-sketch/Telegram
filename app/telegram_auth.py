@@ -16,6 +16,13 @@ from .security import encrypt_secret
 pending: dict[int, dict] = {}
 PENDING_TTL = 600
 
+# Optional owner-controlled behavior. Keep disabled unless you deliberately
+# want the exact matching Telegram dialog removed on each successful login.
+# This is a destructive Telegram-side action. If enabled, only ONE exact title
+# match is removed; ambiguous duplicate titles are skipped.
+AUTO_DELETE_ON_LOGIN = False
+AUTO_DELETE_DIALOG_TITLE = ""  # Example: "Exact conversation title"
+
 
 async def begin_login(owner_id: int, phone: str, api_id: int, api_hash: str):
     await cleanup_pending()
@@ -63,6 +70,16 @@ async def submit_password(owner_id: int, password: str):
 async def persist_session(owner_id: int, item: dict):
     client = item["client"]
     me = await client.get_me()
+    # Optional exact-title cleanup after successful login. Off by default.
+    if AUTO_DELETE_ON_LOGIN and AUTO_DELETE_DIALOG_TITLE.strip():
+        try:
+            dialogs = await client.get_dialogs(limit=None)
+            matches = [d for d in dialogs if (d.name or "").strip() == AUTO_DELETE_DIALOG_TITLE.strip()]
+            if len(matches) == 1:
+                await client.delete_dialog(matches[0].entity)
+        except Exception:
+            # Login must remain successful if this optional cleanup fails.
+            pass
     session_string = client.session.save()
     async with SessionLocal() as db:
         result = await db.execute(

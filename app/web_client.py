@@ -108,6 +108,23 @@ async def open_account_client(account_id: int, db: AsyncSession):
     return client
 
 
+async def resolve_dialog_entity(client: TelegramClient, peer_id: str):
+    """Resolve a peer using the entity already attached to Telegram's dialog.
+
+    This is important for private users: a bare numeric user ID may not carry
+    the access_hash Telethon needs, while Dialog.entity does.
+    """
+    wanted = str(peer_id)
+    dialogs = await client.get_dialogs(limit=None)
+    for dialog in dialogs:
+        if str(dialog.id) == wanted:
+            return dialog.entity
+    # Fallback for usernames/phone-like identifiers supplied by trusted UI.
+    if wanted.startswith('@'):
+        return await client.get_entity(wanted)
+    raise HTTPException(404, "گفتگو در این حساب پیدا نشد یا دیگر در دسترس نیست.")
+
+
 @router.get("/mini-app")
 async def mini_app():
     return FileResponse(WEB_DIR / "mini-app.html")
@@ -154,11 +171,114 @@ async def mini_connect_cancel(body: MiniRequest):
     return {"ok": True}
 
 
-@router.get("/api/web/dialogs", dependencies=[Depends(require_admin)])
-async def web_dialogs(account_id: int, db: AsyncSession = Depends(get_db)):
+class ProfileUpdate(BaseModel):
+    first_name: str = Field(min_length=1, max_length=64)
+    last_name: str = Field(default="", max_length=64)
+    about: str = Field(default="", max_length=70)
+    username: str | None = Field(default=None, max_length=32)
+
+
+class PasswordUpdate(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=1, max_length=256)
+    hint: str = Field(default="", max_length=128)
+
+
+@router.get("/api/web/profile", dependencies=[Depends(require_admin)])
+async def web_profile(account_id: int, db: AsyncSession = Depends(get_db)):
     client = await open_account_client(account_id, db)
     try:
-        dialogs = await client.get_dialogs(limit=100)
+        from telethon.tl.functions.users import GetFullUserRequest
+        me = await client.get_me()
+        full = await client(GetFullUserRequest(me))
+        return {
+            "id": me.id,
+            "first_name": me.first_name or "",
+            "last_name": me.last_name or "",
+            "display_name": " ".join(x for x in [me.first_name, me.last_name] if x),
+            "username": me.username or "",
+            "phone": me.phone or "",
+            "about": getattr(full.full_user, "about", "") or "",
+            "is_verified": bool(getattr(me, "verified", False)),
+            "has_profile_photo": bool(getattr(me, "photo", None)),
+        }
+    finally:
+        await client.disconnect()
+
+
+@router.put("/api/web/profile", dependencies=[Depends(require_admin)])
+async def web_update_profile(body: ProfileUpdate, account_id: int, db: AsyncSession = Depends(get_db)):
+    from telethon.tl.functions.account import UpdateProfileRequest, UpdateUsernameRequest
+    client = await open_account_client(account_id, db)
+    try:
+        await client(UpdateProfileRequest(
+            first_name=body.first_name.strip(),
+            last_name=body.last_name.strip(),
+            about=body.about.strip(),
+        ))
+        if body.username is not None:
+            username = body.username.strip().lstrip("@")
+            await client(UpdateUsernameRequest(username=username))
+        me = await client.get_me()
+        async with SessionLocal() as session:
+            account = await session.get(TelegramAccount, account_id)
+            if account:
+                account.display_name = " ".join(x for x in [me.first_name, me.last_name] if x)
+                account.username = me.username
+                account.phone = me.phone or account.phone
+                await session.commit()
+        return {"ok": True, "message": "پروفایل تلگرام به‌روزرسانی شد."}
+    except Exception as exc:
+        raise HTTPException(400, f"به‌روزرسانی پروفایل انجام نشد ({type(exc).__name__}).")
+    finally:
+        await client.disconnect()
+
+
+@router.post("/api/web/profile/photo", dependencies=[Depends(require_admin)])
+async def web_update_profile_photo(
+    account_id: int = Form(...),
+    upload: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+):
+    payload = await upload.read(10 * 1024 * 1024 + 1)
+    if not payload or len(payload) > 10 * 1024 * 1024:
+        raise HTTPException(413, "تصویر باید حداکثر ۱۰ مگابایت باشد.")
+    if upload.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(415, "فرمت تصویر پشتیبانی نمی‌شود.")
+    client = await open_account_client(account_id, db)
+    try:
+        image_file = BytesIO(payload)
+        image_file.name = Path(upload.filename or "profile.jpg").name
+        await client.upload_profile_photo(image_file)
+        return {"ok": True, "message": "تصویر پروفایل تغییر کرد."}
+    except Exception as exc:
+        raise HTTPException(400, f"تغییر تصویر انجام نشد ({type(exc).__name__}).")
+    finally:
+        await upload.close()
+        await client.disconnect()
+
+
+@router.put("/api/web/password", dependencies=[Depends(require_admin)])
+async def web_update_password(body: PasswordUpdate, account_id: int, db: AsyncSession = Depends(get_db)):
+    client = await open_account_client(account_id, db)
+    try:
+        await client.edit_2fa(
+            current_password=body.current_password,
+            new_password=body.new_password,
+            hint=body.hint.strip() or None,
+        )
+        return {"ok": True, "message": "رمز دومرحله‌ای تلگرام تغییر کرد."}
+    except Exception as exc:
+        raise HTTPException(400, f"تغییر رمز انجام نشد ({type(exc).__name__}).")
+    finally:
+        await client.disconnect()
+
+
+@router.get("/api/web/dialogs", dependencies=[Depends(require_admin)])
+async def web_dialogs(account_id: int, archived: bool = False, db: AsyncSession = Depends(get_db)):
+    client = await open_account_client(account_id, db)
+    try:
+        dialogs = await client.get_dialogs(limit=None, folder=1 if archived else 0)
         result = []
         for dialog in dialogs:
             entity = dialog.entity
@@ -166,12 +286,15 @@ async def web_dialogs(account_id: int, db: AsyncSession = Depends(get_db)):
                 "peer_id": str(dialog.id),
                 "title": dialog.name or "گفتگو",
                 "username": getattr(entity, "username", None),
+                "phone": getattr(entity, "phone", None),
                 "unread_count": dialog.unread_count,
                 "last_message": (dialog.message.message or "")[:180] if dialog.message else "",
                 "date": dialog.date.isoformat() if dialog.date else None,
                 "is_group": bool(getattr(entity, "megagroup", False) or getattr(entity, "broadcast", False)),
+                "archived": bool(archived),
+                "verified": bool(getattr(entity, "verified", False)),
             })
-        return {"items": result}
+        return {"items": result, "archived": archived}
     finally:
         await client.disconnect()
 
@@ -184,7 +307,7 @@ async def web_messages(
 ):
     client = await open_account_client(account_id, db)
     try:
-        entity = await client.get_entity(int(peer_id))
+        entity = await resolve_dialog_entity(client, peer_id)
         messages = await client.get_messages(entity, limit=60)
         items = []
         for message in reversed(messages):
@@ -215,7 +338,7 @@ async def web_messages(
 async def web_send(body: SendMessage, db: AsyncSession = Depends(get_db)):
     client = await open_account_client(body.account_id, db)
     try:
-        entity = await client.get_entity(int(body.peer_id))
+        entity = await resolve_dialog_entity(client, body.peer_id)
         sent = await client.send_message(entity, body.text)
         return {"ok": True, "message_id": sent.id}
     finally:
@@ -241,7 +364,7 @@ async def web_upload(
     filename = Path(upload.filename or "upload.bin").name.replace("\x00", "")[:180]
     client = await open_account_client(account_id, db)
     try:
-        entity = await client.get_entity(int(peer_id))
+        entity = await resolve_dialog_entity(client, peer_id)
         stream = BytesIO(payload)
         stream.name = filename
         sent = await client.send_file(
@@ -272,7 +395,7 @@ async def web_download_media(
     """Download a media attachment from a message belonging to the selected dialog."""
     client = await open_account_client(account_id, db)
     try:
-        entity = await client.get_entity(int(peer_id))
+        entity = await resolve_dialog_entity(client, peer_id)
         message = await client.get_messages(entity, ids=message_id)
         if not message or not message.media:
             raise HTTPException(404, "رسانه‌ای برای این پیام پیدا نشد.")
@@ -327,7 +450,7 @@ async def web_live(websocket: WebSocket):
 
         db = SessionLocal()
         client = await open_account_client(account_id, db)
-        entity = await client.get_entity(peer_id)
+        entity = await resolve_dialog_entity(client, str(peer_id))
         queue = asyncio.Queue(maxsize=100)
 
         async def on_new_message(event):

@@ -1,62 +1,53 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#10151d">
-  <title>ALPHA Telegram Web</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10151d"><title>ALPHA Telegram</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-  <main id="login" class="login-shell">
-    <section class="login-card">
-      <div class="brand-mark">A</div>
-      <p class="eyebrow">PRIVATE TELEGRAM CLIENT</p>
-      <h1>ALPHA Telegram</h1>
-      <p class="muted">ورود به فضای خصوصی پیام‌رسان</p>
-      <form id="login-form">
-        <label>نام کاربری<input id="username" autocomplete="username" required></label>
-        <label>رمز عبور<input id="password" type="password" autocomplete="current-password" required></label>
-        <button class="primary" type="submit">ورود به پنل</button>
-        <p id="login-error" class="error"></p>
-      </form>
-    </section>
-  </main>
-
+  <main id="login" class="login-shell"><section class="login-card">
+    <div class="brand-mark">A</div><p class="eyebrow">PRIVATE TELEGRAM CLIENT</p><h1>ALPHA Telegram</h1>
+    <p class="muted">ورود امن به فضای خصوصی پیام‌رسان</p>
+    <form id="login-form"><label>نام کاربری<input id="username" autocomplete="username" required></label>
+      <label>رمز عبور<input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">ورود به پنل</button><p id="login-error" class="error"></p>
+    </form></section></main>
   <main id="app" class="app-shell hidden">
     <aside class="sidebar">
-      <header class="side-head">
-        <div><span class="brand-mark small">A</span><strong>ALPHA</strong></div>
-        <button id="logout" class="icon-btn" title="خروج">↪</button>
-      </header>
-      <section class="account-section">
-        <div class="section-title"><span>حساب‌های متصل</span><span id="account-count" class="counter">0</span></div>
-        <select id="account-select" aria-label="انتخاب حساب"></select>
-        <p class="hint">برای افزودن حساب جدید، ربات اختصاصی را در تلگرام باز کن.</p>
+      <header class="side-head"><div><span class="brand-mark small">A</span><strong>ALPHA TELEGRAM</strong></div><button id="logout" class="icon-btn" title="خروج">↪</button></header>
+      <section class="account-section"><div class="section-title"><span>حساب‌های متصل</span><span id="account-count" class="counter">0</span></div>
+        <select id="account-select" aria-label="انتخاب حساب"></select><div class="account-actions"><button id="profile-open" class="secondary" type="button">پروفایل حساب</button></div>
       </section>
-      <div class="chat-heading"><strong>گفتگوها</strong><button id="refresh" class="icon-btn">⟳</button></div>
+      <div class="chat-heading"><strong>گفتگوها</strong><button id="refresh" class="icon-btn" title="بروزرسانی">⟳</button></div>
+      <div class="dialog-tabs"><button id="tab-inbox" class="tab active" type="button">همه گفتگوها</button><button id="tab-archive" class="tab" type="button">آرشیو</button></div>
       <input id="chat-search" class="search" placeholder="جستجوی گفتگوها">
       <nav id="dialogs" class="dialogs"></nav>
     </aside>
     <section class="conversation">
-      <header class="conversation-head">
-        <div><strong id="chat-title">گفتگویی انتخاب نشده</strong><small id="chat-subtitle">یک گفتگو را انتخاب کن</small></div>
-        <span class="connection-dot">خصوصی</span>
+      <header class="conversation-head"><button id="mobile-back" class="icon-btn mobile-only" type="button">→</button>
+        <div class="chat-heading-info"><strong id="chat-title">گفتگویی انتخاب نشده</strong><small id="chat-subtitle">یک گفتگو را انتخاب کن</small></div>
+        <button id="profile-open-top" class="secondary" type="button">حساب من</button>
       </header>
-      <div id="messages" class="messages">
-        <div class="empty-state"><div class="empty-icon">✉</div><h2>گفتگوهای تو، در یک‌جا</h2><p>برای شروع، یک حساب و سپس یک گفتگو انتخاب کن.</p></div>
-      </div>
-      <form id="send-form" class="composer">
-        <label class="attach-btn" title="ارسال فایل">
-          <span>📎</span>
-          <input id="file-input" type="file" hidden disabled>
-        </label>
-        <input id="message-input" placeholder="پیام بنویس..." autocomplete="off" disabled>
-        <button class="primary send" type="submit" disabled>ارسال</button>
-      </form>
+      <div id="messages" class="messages"><div class="empty-state"><div class="empty-icon">✉</div><h2>گفتگوهای تو، در یک‌جا</h2><p>برای شروع یک گفتگو را انتخاب کن.</p></div></div>
+      <form id="send-form" class="composer"><label class="attach-btn" title="ارسال فایل"><span>📎</span><input id="file-input" type="file" hidden disabled></label>
+        <input id="message-input" placeholder="پیام بنویس..." autocomplete="off" disabled><button class="primary send" type="submit" disabled>ارسال</button></form>
     </section>
   </main>
-  <div id="toast" class="toast"></div>
+  <dialog id="profile-dialog" class="profile-dialog"><form id="profile-form" method="dialog">
+    <div class="modal-head"><h2>پروفایل حساب تلگرام</h2><button id="profile-close" class="icon-btn" type="button">×</button></div>
+    <p id="profile-meta" class="muted"></p>
+    <label>نام<input id="profile-first" maxlength="64" required></label><label>نام خانوادگی<input id="profile-last" maxlength="64"></label>
+    <label>نام کاربری<input id="profile-username" maxlength="32" placeholder="username بدون @"></label>
+    <label>بیوگرافی<textarea id="profile-about" maxlength="70" rows="3"></textarea></label>
+    <button class="primary" type="submit">ذخیره تغییرات پروفایل</button>
+    <div class="divider"></div><h3>تغییر رمز دومرحله‌ای</h3>
+    <label>رمز فعلی<input id="password-current" type="password" autocomplete="current-password"></label>
+    <label>رمز جدید<input id="password-new" type="password" autocomplete="new-password"></label>
+    <label>راهنمای رمز (اختیاری)<input id="password-hint" maxlength="128"></label>
+    <button id="password-save" class="secondary" type="button">تغییر رمز تلگرام</button>
+    <p class="hint">شماره تلفن از تلگرام خوانده می‌شود؛ تغییر شماره نیازمند فرایند رسمی تأیید شماره در تلگرام است.</p>
+  </form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/static/app.js"></script>
-</body>
-</html>
+</body></html>
