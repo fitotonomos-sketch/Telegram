@@ -76,3 +76,59 @@ input:focus,select:focus,textarea:focus{border-color:#39ff83;box-shadow:0 0 0 3p
 .backup-file-actions button{font-size:10px;padding:7px 9px}.danger-btn,.danger-icon{background:#2b0d13;border:1px solid #8e2638;color:#ff9baa;border-radius:9px}.danger-btn{justify-self:end;padding:6px 11px;font-size:10px}
 .danger-icon{width:30px;height:30px;padding:0;font-size:18px}.backup-error{font-size:10px;line-height:1.7;color:#ff9baa;background:#210b10;border:1px solid #64202e;border-radius:8px;padding:7px;overflow-wrap:anywhere}
 .backup-empty,.icon-btn{color:#78a88a}@media(max-width:820px){.backup-panel{margin:9px 10px;padding:11px}.backup-actions button{font-size:10px}.backup-file{align-items:center}.backup-file-actions button{padding:7px}.side-head{background:#07140c}}
+
+/* SCROLL FIX — desktop sidebar, backup center and mobile touch scrolling */
+html, body { width:100%; min-height:100%; }
+body { overflow:hidden; }
+.app-shell { min-height:0; min-width:0; }
+.sidebar {
+  min-height:0 !important; height:100dvh;
+  overflow-y:auto !important; overflow-x:hidden !important;
+  overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin; scrollbar-color:#23894a #06130b;
+}
+.sidebar > * { flex-shrink:0; }
+.backup-panel {
+  flex:0 0 auto !important; min-height:0; max-height:54dvh;
+  overflow-y:auto !important; overflow-x:hidden !important;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin; scrollbar-color:#39ff83 #06130b;
+  touch-action:pan-y;
+}
+.backup-runs, .backup-files { min-height:0; overflow:visible; }
+.dialogs {
+  flex:1 0 180px; min-height:180px !important;
+  overflow-y:auto !important; overflow-x:hidden !important;
+  -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y;
+}
+.messages {
+  min-height:0; overflow-y:auto !important; overflow-x:hidden !important;
+  -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y;
+}
+.backup-panel::-webkit-scrollbar, .sidebar::-webkit-scrollbar,
+.dialogs::-webkit-scrollbar, .messages::-webkit-scrollbar { width:7px; }
+.backup-panel::-webkit-scrollbar-thumb, .sidebar::-webkit-scrollbar-thumb,
+.dialogs::-webkit-scrollbar-thumb, .messages::-webkit-scrollbar-thumb {
+  background:#23894a; border-radius:20px; border:1px solid #06130b;
+}
+.backup-panel::-webkit-scrollbar-track, .sidebar::-webkit-scrollbar-track,
+.dialogs::-webkit-scrollbar-track, .messages::-webkit-scrollbar-track { background:#06130b; }
+@media (min-width:821px) {
+  .sidebar { max-height:100dvh; }
+  .backup-panel { max-height:48dvh; }
+}
+@media (max-width:820px) {
+  html, body { height:100%; overflow:hidden; }
+  .app-shell { height:100dvh !important; overflow:hidden; }
+  .sidebar {
+    height:100dvh !important; max-height:100dvh;
+    overflow-y:auto !important; padding-bottom:max(18px,env(safe-area-inset-bottom));
+  }
+  .backup-panel { max-height:42dvh; overflow-y:auto !important; flex:0 0 auto !important; }
+  .dialogs {
+    flex:0 0 auto; min-height:160px !important; max-height:52dvh;
+    overflow-y:auto !important;
+  }
+  .conversation { min-height:0; height:100dvh !important; }
+  .messages { flex:1 1 auto; min-height:0; }
+}

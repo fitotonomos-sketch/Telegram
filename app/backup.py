@@ -1,9 +1,7 @@
 import asyncio
 import html
-import io
 import logging
 import tempfile
-import zipfile
 from datetime import datetime, timezone, timedelta
 
 from telethon import TelegramClient, functions
@@ -179,17 +177,11 @@ async def run_backup(account_id: int):
         html_contacts = html_page("ALPHA // Contacts — " + account_label,
                                   "".join(contact_parts) or "<p>مخاطبی پیدا نشد.</p>").encode("utf-8")
 
-        zip_buffer = io.BytesIO()
-        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr("messages.html", html_messages)
-            zf.writestr("contacts.html", html_contacts)
-            zf.writestr("README.txt", f"Account: {account_label}\nMessages: {message_count}\nContacts: {contact_count}\n"
-                        f"Skipped channels: {skipped_channels}\nGroups limited to last 20 messages each.\n"
-                        "Media files were not downloaded; only metadata is included.\n")
-        zipped = zip_buffer.getvalue()
-        payloads = [("messages.html", html_messages, "text/html; charset=utf-8"),
-                    ("contacts.html", html_contacts, "text/html; charset=utf-8"),
-                    ("backup.zip", zipped, "application/zip")]
+        # HTML-only archives: no ZIP is generated or stored.
+        payloads = [
+            ("messages.html", html_messages, "text/html; charset=utf-8"),
+            ("contacts.html", html_contacts, "text/html; charset=utf-8"),
+        ]
         async with SessionLocal() as db:
             run = await db.get(BackupRun, run_id)
             account = await db.get(TelegramAccount, account_id)

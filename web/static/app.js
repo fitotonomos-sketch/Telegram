@@ -41,7 +41,7 @@ async function loadBackupPanel(){
  try{
   const [runs,files]=await Promise.all([api("/api/backups?limit=100"),api("/api/archives")]);
   const rr=(runs||[]).filter(x=>!selectedAccount||Number(x.account_id)===Number(selectedAccount));
-  const ff=(files||[]).filter(x=>!selectedAccount||Number(x.account_id)===Number(selectedAccount));
+  const ff=(files||[]).filter(x=>(!selectedAccount||Number(x.account_id)===Number(selectedAccount)) && String(x.filename||"").toLowerCase().endsWith(".html"));
   const active=rr.find(x=>x.status==="running"||x.status==="queued");
   $("backup-state").textContent=active?backupStatusText[active.status]:"SYSTEM READY";
   $("backup-state").className="backup-state "+(active?"is-running":"");
