@@ -76,3 +76,16 @@ input:focus,select:focus,textarea:focus{border-color:#39ff83;box-shadow:0 0 0 3p
 .backup-file-actions button{font-size:10px;padding:7px 9px}.danger-btn,.danger-icon{background:#2b0d13;border:1px solid #8e2638;color:#ff9baa;border-radius:9px}.danger-btn{justify-self:end;padding:6px 11px;font-size:10px}
 .danger-icon{width:30px;height:30px;padding:0;font-size:18px}.backup-error{font-size:10px;line-height:1.7;color:#ff9baa;background:#210b10;border:1px solid #64202e;border-radius:8px;padding:7px;overflow-wrap:anywhere}
 .backup-empty,.icon-btn{color:#78a88a}@media(max-width:820px){.backup-panel{margin:9px 10px;padding:11px}.backup-actions button{font-size:10px}.backup-file{align-items:center}.backup-file-actions button{padding:7px}.side-head{background:#07140c}}
+
+@media(min-width:821px){
+  .backup-panel{flex:0 1 auto;max-height:45vh;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-width:820px){
+  body{min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+  .app-shell{display:block;height:auto;min-height:100dvh;overflow:visible}
+  .sidebar{height:auto;min-height:100dvh;overflow:visible}
+  .backup-panel{flex:none;max-height:none;overflow:visible}
+  .dialogs{flex:none;overflow:visible}
+  .app-shell.chat-open{height:100dvh;min-height:0;overflow:hidden}
+  .app-shell.chat-open .conversation{position:fixed;inset:0;z-index:5;height:100dvh;min-height:0}
+}
