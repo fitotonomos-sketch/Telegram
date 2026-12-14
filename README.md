@@ -4,7 +4,7 @@ Private, single-owner Telegram archive backend for Render. It provides:
 - FastAPI backend for the future B12 dashboard
 - Aiogram bot for account connection only
 - Telethon MTProto sessions (one independent session per account)
-- On-demand HTML and ZIP exports for accessible conversations and contacts
+- On-demand HTML exports for accessible conversations and contacts
 - Supabase Storage integration for private archive storage
 - PostgreSQL persistence and encrypted Telegram sessions
 - JWT-protected administrator API
@@ -95,10 +95,9 @@ The bot only accepts updates from `TELEGRAM_OWNER_IDS`.
 - `GET /api/accounts` for connected account metadata
 - `DELETE /api/accounts/{account_id}` to revoke/remove an account
 
-A backup produces:
+A backup produces two downloadable HTML files:
 - `messages.html`
 - `contacts.html`
-- `backup.zip` containing the HTML exports and optionally downloaded media
 
 The initial implementation uses a configurable per-dialog message cap. It is not a guaranteed full-history mirror. Set `MAX_MESSAGES_PER_DIALOG` according to runtime, storage, and Telegram rate limits.
 

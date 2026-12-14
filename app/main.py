@@ -195,7 +195,12 @@ async def backup_detail(backup_id: int, db: AsyncSession = Depends(get_db)):
 
 @app.get("/api/archives", dependencies=[Depends(require_admin)])
 async def archives(db: AsyncSession = Depends(get_db)):
-    rows = (await db.execute(select(ArchiveFile).order_by(desc(ArchiveFile.created_at)).limit(500))).scalars().all()
+    rows = (await db.execute(
+        select(ArchiveFile)
+        .where(ArchiveFile.filename.in_(["messages.html", "contacts.html"]))
+        .order_by(desc(ArchiveFile.created_at))
+        .limit(500)
+    )).scalars().all()
     return [{"id": a.id, "backup_id": a.backup_id, "account_id": a.account_id,
              "filename": a.filename, "content_type": a.content_type,
              "size_bytes": a.size_bytes, "created_at": a.created_at} for a in rows]
@@ -205,10 +210,11 @@ async def archive_download(archive_id: int, db: AsyncSession = Depends(get_db)):
     row = await db.get(ArchiveFile, archive_id)
     if not row:
         raise HTTPException(404, "Archive not found")
+    if not row.filename.lower().endswith(".html") or not row.content_type.startswith("text/html"):
+        raise HTTPException(404, "HTML archive not found")
     if row.content_data is None:
         raise HTTPException(410, "Legacy archive bytes are not in Neon. New backups are Neon-only.")
-    disposition = "inline" if row.content_type.startswith("text/html") else "attachment"
-    headers = {"Content-Disposition": disposition + '; filename="' + row.filename + '"'}
+    headers = {"Content-Disposition": 'attachment; filename="' + row.filename + '"'}
     return StreamingResponse(iter([bytes(row.content_data)]), media_type=row.content_type, headers=headers)
 
 @app.get("/api/contacts", dependencies=[Depends(require_admin)])

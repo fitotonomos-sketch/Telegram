@@ -45,7 +45,7 @@ class ArchiveFile(Base):
     filename: Mapped[str] = mapped_column(String(255))
     storage_path: Mapped[str] = mapped_column(String(700))
     content_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
-    content_type: Mapped[str] = mapped_column(String(100), default="application/zip")
+    content_type: Mapped[str] = mapped_column(String(100), default="text/html; charset=utf-8")
     size_bytes: Mapped[int] = mapped_column(BigInteger, default=0)
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
