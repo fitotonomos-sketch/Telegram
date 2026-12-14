@@ -159,6 +159,29 @@ async def backup_history(db: AsyncSession = Depends(get_db), limit: int = 100):
         "started_at": r.started_at, "completed_at": r.completed_at
     } for r in rows]
 
+@app.delete("/api/backups/{backup_id}", dependencies=[Depends(require_admin)])
+async def delete_backup(backup_id: int, db: AsyncSession = Depends(get_db)):
+    row = await db.get(BackupRun, backup_id)
+    if not row:
+        raise HTTPException(404, "Backup not found")
+    if row.status in ("running", "queued"):
+        raise HTTPException(409, "Cannot delete a backup while it is running.")
+    files = (await db.execute(select(ArchiveFile).where(ArchiveFile.backup_id == backup_id))).scalars().all()
+    for item in files:
+        await db.delete(item)
+    await db.delete(row)
+    await db.commit()
+    return {"success": True, "deleted_backup_id": backup_id, "deleted_files": len(files)}
+
+@app.delete("/api/archives/{archive_id}", dependencies=[Depends(require_admin)])
+async def delete_archive(archive_id: int, db: AsyncSession = Depends(get_db)):
+    row = await db.get(ArchiveFile, archive_id)
+    if not row:
+        raise HTTPException(404, "Archive not found")
+    await db.delete(row)
+    await db.commit()
+    return {"success": True, "deleted_archive_id": archive_id}
+
 @app.get("/api/backups/{backup_id}", dependencies=[Depends(require_admin)])
 async def backup_detail(backup_id: int, db: AsyncSession = Depends(get_db)):
     row = await db.get(BackupRun, backup_id)

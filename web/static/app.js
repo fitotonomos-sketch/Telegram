@@ -32,35 +32,59 @@ $("password-save").onclick=async()=>{const current=$("password-current").value,n
 function formatBytes(n){return n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 if(token)initialize();
-// Neon backup center
-const backupStatusText={queued:"در صف",running:"در حال اجرا",completed:"با موفقیت انجام شد",failed:"ناموفق"};
+// ALPHA CYBER BACKUP CENTER
+const backupStatusText={queued:"در صف",running:"در حال اجرا",completed:"موفق",failed:"ناموفق"};
 function safeDate(v){try{return v?new Date(v).toLocaleString("fa-IR"):"—"}catch{return "—"}}
+function makeActionButton(label,cls,handler){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",handler);return b;}
 async function loadBackupPanel(){
  if(!token)return;
  try{
-  const [runs,files]=await Promise.all([api("/api/backups?limit=30"),api("/api/archives")]);
+  const [runs,files]=await Promise.all([api("/api/backups?limit=100"),api("/api/archives")]);
   const rr=(runs||[]).filter(x=>!selectedAccount||Number(x.account_id)===Number(selectedAccount));
   const ff=(files||[]).filter(x=>!selectedAccount||Number(x.account_id)===Number(selectedAccount));
   const active=rr.find(x=>x.status==="running"||x.status==="queued");
-  $("backup-state").textContent=active?backupStatusText[active.status]:"آماده";
+  $("backup-state").textContent=active?backupStatusText[active.status]:"SYSTEM READY";
   $("backup-state").className="backup-state "+(active?"is-running":"");
   const latest=rr[0];
-  $("backup-summary").textContent=latest?`آخرین اجرا: ${backupStatusText[latest.status]||latest.status} · ${Number(latest.messages_count||0).toLocaleString("fa-IR")} پیام · ${Number(latest.contacts_count||0).toLocaleString("fa-IR")} مخاطب · ${safeDate(latest.completed_at||latest.created_at)}${latest.error_message?" · خطا: "+latest.error_message:""}`:"برای این حساب هنوز بک‌آپی ثبت نشده است.";
-  $("backup-runs").innerHTML=rr.slice(0,5).map(r=>`<div class="backup-run"><span class="run-dot ${r.status}"></span><span>بک‌آپ #${r.id} · ${backupStatusText[r.status]||r.status}</span><small>${Number(r.messages_count||0).toLocaleString("fa-IR")} پیام · ${safeDate(r.created_at)}</small></div>`).join("");
-  $("backup-files").innerHTML="";
-  if(!ff.length){$("backup-files").innerHTML='<div class="backup-empty">هنوز فایل خروجی برای این حساب وجود ندارد.</div>';return;}
-  ff.forEach(f=>{const item=document.createElement("div");item.className="backup-file";const info=document.createElement("div");info.className="backup-file-info";const name=document.createElement("strong");name.textContent=f.filename;const meta=document.createElement("small");meta.textContent=`${formatBytes(Number(f.size_bytes)||0)} · ${safeDate(f.created_at)} · بک‌آپ #${f.backup_id}`;info.append(name,meta);const btn=document.createElement("button");btn.className="secondary";btn.type="button";btn.textContent="دانلود";btn.onclick=()=>downloadArchive(f.id,f.filename);item.append(info,btn);$("backup-files").append(item);});
- }catch(e){$("backup-summary").textContent="خطا در دریافت وضعیت بک‌آپ: "+e.message;}
+  $("backup-summary").textContent=latest?`آخرین اجرا: ${backupStatusText[latest.status]||latest.status} | ${Number(latest.messages_count||0).toLocaleString("fa-IR")} پیام | ${Number(latest.contacts_count||0).toLocaleString("fa-IR")} مخاطب | ${safeDate(latest.completed_at||latest.created_at)}${latest.error_message?" | خطا: "+latest.error_message:""}`:"هیچ اجرای بک‌آپی ثبت نشده است.";
+  const runsBox=$("backup-runs");runsBox.replaceChildren();
+  rr.forEach(r=>{
+   const item=document.createElement("div");item.className="backup-run";
+   const top=document.createElement("div");top.className="backup-run-main";
+   const dot=document.createElement("span");dot.className="run-dot "+r.status;
+   const title=document.createElement("strong");title.textContent=`RUN_${String(r.id).padStart(4,"0")} · ${backupStatusText[r.status]||r.status}`;
+   const meta=document.createElement("small");meta.textContent=`${Number(r.messages_count||0).toLocaleString("fa-IR")} پیام · ${Number(r.contacts_count||0).toLocaleString("fa-IR")} مخاطب · ${safeDate(r.created_at)}`;
+   top.append(dot,title,meta);item.append(top);
+   if(r.error_message){const err=document.createElement("div");err.className="backup-error";err.textContent=r.error_message;item.append(err);}
+   if(!["running","queued"].includes(r.status))item.append(makeActionButton("حذف بک‌آپ","danger-btn",async()=>{
+    if(!confirm(`بک‌آپ #${r.id} و تمام فایل‌های وابسته حذف شوند؟ این کار برگشت‌پذیر نیست.`))return;
+    try{await api(`/api/backups/${r.id}`,{method:"DELETE"});toast("بک‌آپ و فایل‌های وابسته حذف شدند.");await loadBackupPanel();}catch(e){toast(e.message);}
+   }));
+   runsBox.append(item);
+  });
+  const filesBox=$("backup-files");filesBox.replaceChildren();
+  if(!ff.length){const empty=document.createElement("div");empty.className="backup-empty";empty.textContent="فایل آرشیوی وجود ندارد.";filesBox.append(empty);}
+  ff.forEach(f=>{
+   const item=document.createElement("div");item.className="backup-file";
+   const info=document.createElement("div");info.className="backup-file-info";
+   const name=document.createElement("strong");name.textContent=f.filename;
+   const meta=document.createElement("small");meta.textContent=`${formatBytes(Number(f.size_bytes)||0)} · ${safeDate(f.created_at)} · RUN_${f.backup_id}`;info.append(name,meta);
+   const actions=document.createElement("div");actions.className="backup-file-actions";
+   actions.append(makeActionButton("دانلود","secondary",()=>downloadArchive(f.id,f.filename)));
+   actions.append(makeActionButton("×","danger-icon",async()=>{if(!confirm(`فایل ${f.filename} حذف شود؟`))return;try{await api(`/api/archives/${f.id}`,{method:"DELETE"});toast("فایل حذف شد.");await loadBackupPanel();}catch(e){toast(e.message);}}));
+   item.append(info,actions);filesBox.append(item);
+  });
+ }catch(e){$("backup-summary").textContent="خطا در دریافت اطلاعات: "+e.message;}
 }
 async function startBackup(all=false){
- if(!selectedAccount&&!all)return toast("ابتدا یک حساب متصل انتخاب کن.");
- const btn=all?$("backup-all"):$("backup-current");btn.disabled=true;btn.textContent="در حال ثبت درخواست...";
- try{const r=await api("/api/backups",{method:"POST",body:JSON.stringify(all?{all_accounts:true}:{account_id:selectedAccount})});toast(r.message||"درخواست بک‌آپ ثبت شد.");await loadBackupPanel();let n=0;const poll=async()=>{await loadBackupPanel();n++;if(n<180&&["در حال اجرا","در صف"].includes($("backup-state").textContent))setTimeout(poll,5000);};setTimeout(poll,2500);}
+ if(!selectedAccount&&!all)return toast("ابتدا حساب متصل را انتخاب کن.");
+ const btn=all?$("backup-all"):$("backup-current");btn.disabled=true;btn.textContent="در حال شروع...";
+ try{const result=await api("/api/backups",{method:"POST",body:JSON.stringify(all?{all_accounts:true}:{account_id:selectedAccount})});toast(result.message||"درخواست ثبت شد.");await loadBackupPanel();let n=0;const poll=async()=>{await loadBackupPanel();n++;if(n<180&&["در حال اجرا","در صف"].includes($("backup-state").textContent))setTimeout(poll,5000);};setTimeout(poll,2000);}
  catch(e){toast("شروع بک‌آپ ناموفق بود: "+e.message);}
  finally{btn.disabled=false;btn.textContent=all?"بک‌آپ همه حساب‌ها":"بک‌آپ این حساب";}
 }
 async function downloadArchive(id,filename){
- try{const r=await fetch(`/api/archives/${id}/download`,{headers:authHeaders(false)});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.detail||"دانلود ناموفق بود.");}const url=URL.createObjectURL(await r.blob()),a=document.createElement("a");a.href=url;a.download=filename||`telegram-${id}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+ try{const r=await fetch(`/api/archives/${id}/download`,{headers:authHeaders(false)});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.detail||"دانلود فایل ناموفق بود.");}const url=URL.createObjectURL(await r.blob()),a=document.createElement("a");a.href=url;a.download=filename||`alpha-archive-${id}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
  catch(e){toast(e.message);}
 }
 $("backup-current").addEventListener("click",()=>startBackup(false));

@@ -50,3 +50,29 @@
 .backup-file-info{min-width:0;display:grid;gap:4px}.backup-file-info strong{font-size:10px;overflow-wrap:anywhere}.backup-file-info small{font-size:9px;color:var(--muted)}
 .backup-file button{font-size:10px;padding:7px 11px;flex:none}.backup-empty{font-size:10px;color:var(--muted);text-align:center;padding:12px}
 @media(max-width:820px){.backup-panel{margin:10px 12px;padding:12px}.backup-actions button{font-size:10px;padding:9px 5px}}
+
+/* ALPHA // CYBER TERMINAL GREEN THEME */
+:root{color-scheme:dark;--bg:#030a07;--panel:#07150e;--panel2:#0b2014;--line:#17452b;--text:#dcffe9;--muted:#78a88a;--accent:#39ff83;--green:#39ff83;--danger:#ff647c}
+body{background:radial-gradient(ellipse at 50% -18%,#103a20 0,transparent 46%),linear-gradient(180deg,#030a07,#06110b 60%,#030907);color:var(--text)}
+.app-shell{background:#050e09;border-color:#153b25}.sidebar{background:linear-gradient(180deg,#08180f,#050d08);border-color:#17452b}
+.side-head,.conversation-head,.account-section,.composer{border-color:#17452b;background:#07140c}
+.brand-mark{background:linear-gradient(145deg,#43ff91,#087b3b);color:#001d0c;box-shadow:0 0 26px #23ff7640}.brand-mark.small{box-shadow:0 0 18px #23ff7630}
+.eyebrow{color:#52ff91;text-shadow:0 0 12px #39ff8344}.primary{background:linear-gradient(120deg,#27e875,#07964a);color:#001b0b;box-shadow:0 0 16px #27e87522}
+.secondary{background:#0c2416;border:1px solid #23663d;color:#baffd0}input,select,textarea{background:#030d08;border-color:#17452b;color:#e3ffed}
+input:focus,select:focus,textarea:focus{border-color:#39ff83;box-shadow:0 0 0 3px #39ff8319}.dialog{border-color:#102d1b}.dialog.active,.dialog:hover{background:#0d2817}
+.avatar{background:linear-gradient(145deg,#17683a,#092515);color:#a8ffc5;border:1px solid #2b9654}.tab.active{background:#0b2a17;border-color:#267a45;color:#c9ffda}
+.counter,.unread{background:#0c3b20;color:#a8ffc5}.messages{background:radial-gradient(ellipse at center,#0b2615 0,transparent 72%)}
+.bubble{background:#0b1c12;border-color:#1b5531;box-shadow:0 4px 18px #0005}.bubble.out{background:#0b3a20;border-color:#23884a}
+.toast{background:#07180e;border-color:#267944;color:#d8ffe5}.profile-dialog{background:#07160d;border-color:#1c6137}
+.backup-panel{position:relative;overflow:hidden;background:linear-gradient(145deg,#071b0f,#040c07 72%);border:1px solid #1c6938;box-shadow:0 0 0 1px #39ff830b,0 12px 30px #0008}
+.backup-panel:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;background:repeating-linear-gradient(0deg,transparent 0 5px,#35ff7a 6px,transparent 7px 12px);mask-image:linear-gradient(90deg,black,transparent 70%)}
+.backup-panel-head,.backup-actions,.backup-summary,.backup-runs,.backup-files-title,.backup-files{position:relative}.backup-panel-head strong,.backup-files-title{color:#aaffc4;letter-spacing:.3px}
+.backup-panel-head strong:before{content:"[ ";color:#39ff83}.backup-panel-head strong:after{content:" ]";color:#39ff83}
+.backup-state{background:#092b17;color:#69ff9d;border-color:#1d7540;font-family:monospace;letter-spacing:.5px}.backup-state.is-running{background:#33260a;color:#ffe08a;border-color:#88651a}
+.backup-actions .primary{background:linear-gradient(120deg,#39ff83,#12b85a)}.backup-run{display:grid;gap:7px;background:#06130b;border:1px solid #16472a;color:#d8ffe4}
+.backup-run-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.backup-run-main strong{font:600 10px ui-monospace,monospace;color:#9dffbd}.backup-run-main small{color:#78a88a;margin-right:auto;font-size:9px}
+.run-dot{background:#557260;box-shadow:0 0 8px currentColor}.run-dot.completed{background:#39ff83;color:#39ff83}.run-dot.failed{background:#ff647c;color:#ff647c}.run-dot.running,.run-dot.queued{background:#ffd36b;color:#ffd36b}
+.backup-file{background:#06130b;border-color:#174b2b}.backup-file-info strong{color:#baffcf;font-family:ui-monospace,monospace}.backup-file-actions{display:flex;gap:5px;flex:none}
+.backup-file-actions button{font-size:10px;padding:7px 9px}.danger-btn,.danger-icon{background:#2b0d13;border:1px solid #8e2638;color:#ff9baa;border-radius:9px}.danger-btn{justify-self:end;padding:6px 11px;font-size:10px}
+.danger-icon{width:30px;height:30px;padding:0;font-size:18px}.backup-error{font-size:10px;line-height:1.7;color:#ff9baa;background:#210b10;border:1px solid #64202e;border-radius:8px;padding:7px;overflow-wrap:anywhere}
+.backup-empty,.icon-btn{color:#78a88a}@media(max-width:820px){.backup-panel{margin:9px 10px;padding:11px}.backup-actions button{font-size:10px}.backup-file{align-items:center}.backup-file-actions button{padding:7px}.side-head{background:#07140c}}
