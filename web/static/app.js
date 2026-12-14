@@ -9,8 +9,6 @@ function logout(){closeLive();token="";sessionStorage.removeItem("alpha_token");
 function showApp(){$("login").classList.add("hidden");$("app").classList.remove("hidden");}
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";try{const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("username").value,password:$("password").value})});const d=await r.json();if(!r.ok)throw Error(d.detail||"ورود ناموفق بود");token=d.access_token;sessionStorage.setItem("alpha_token",token);await initialize();}catch(err){$("login-error").textContent=err.message;}});
 $("logout").onclick=logout;$("refresh").onclick=loadDialogs;
-$("backup-open").onclick=()=>{$("backup-dialog").showModal();loadBackupArchives();};
-$("backup-close").onclick=()=>$("backup-dialog").close();
 $("account-select").onchange=()=>{selectedAccount=Number($("account-select").value)||null;selectedPeer=null;closeLive();clearMessages();loadDialogs();};
 $("chat-search").oninput=renderDialogs;
 $("tab-inbox").onclick=()=>switchFolder(false);$("tab-archive").onclick=()=>switchFolder(true);
@@ -34,30 +32,3 @@ $("password-save").onclick=async()=>{const current=$("password-current").value,n
 function formatBytes(n){return n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 if(token)initialize();
-async function loadBackupArchives(){
-  const box=$("backup-list");box.innerHTML='<p class="muted">در حال دریافت فهرست آرشیوها از Neon...</p>';
-  try{
-    const rows=await api("/api/archives");box.innerHTML="";
-    if(!rows.length){box.innerHTML='<div class="backup-empty">هنوز نسخه پشتیبانی ثبت نشده است.</div>';return;}
-    rows.forEach(row=>{
-      const item=document.createElement("article");item.className="backup-item";
-      const info=document.createElement("div");info.className="backup-item-info";
-      const name=document.createElement("strong");name.textContent=(row.filename||"Archive")+" · حساب "+row.account_id;
-      const meta=document.createElement("small");meta.textContent=new Date(row.created_at).toLocaleString("fa-IR")+" · "+formatBytes(row.size_bytes||0);
-      info.append(name,meta);
-      const actions=document.createElement("div");actions.className="backup-item-actions";
-      const btn=document.createElement("button");btn.className="secondary";btn.type="button";
-      const isHtml=(row.content_type||"").includes("text/html");btn.textContent=isHtml?"مشاهده HTML":"دانلود ZIP";
-      btn.onclick=()=>openNeonArchive(row.id,row.filename,isHtml);actions.append(btn);item.append(info,actions);box.append(item);
-    });
-  }catch(e){box.innerHTML='<div class="backup-empty">'+escapeHtml(e.message)+'</div>';}
-}
-async function openNeonArchive(id,filename,isHtml){
-  try{
-    const response=await fetch("/api/archives/"+id+"/download",{headers:authHeaders(false)});
-    if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.detail||"دریافت آرشیو ناموفق بود.");}
-    const blob=await response.blob(),url=URL.createObjectURL(blob);
-    if(isHtml){window.open(url,"_blank","noopener");setTimeout(()=>URL.revokeObjectURL(url),60000);}
-    else{const a=document.createElement("a");a.href=url;a.download=filename||"telegram-backup.zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);}
-  }catch(e){toast(e.message);}
-}
