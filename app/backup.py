@@ -132,7 +132,10 @@ async def run_backup(account_id: int):
                     recent = [m async for m in client.iter_messages(entity, limit=20)]
                     message_iter = _as_async_iter(reversed(recent))
                 else:
-                    message_iter = client.iter_messages(entity, limit=None, reverse=True)
+                    # Respect MAX_MESSAGES_PER_DIALOG so a huge private history
+                    # cannot make the backup run unbounded.
+                    limit = settings.max_messages_per_dialog if settings.max_messages_per_dialog > 0 else None
+                    message_iter = client.iter_messages(entity, limit=limit, reverse=True)
                 async for msg in message_iter:
                     sender = ""
                     try:

@@ -14,7 +14,7 @@ from .models import TelegramAccount, BackupRun, ArchiveFile, ActivityLog
 from .security import require_admin, password_matches, create_token, encrypt_secret
 from .repository import get_effective, set_setting
 from .telegram_bot import BotManager
-from .backup import run_backup, schedule_backup, recover_interrupted_backups, schedule_due_backups
+from .backup import schedule_backup, recover_interrupted_backups, schedule_due_backups
 from .web_client import router as web_client_router
 
 settings = get_settings()
@@ -142,10 +142,8 @@ async def create_backup(body: BackupRequest, db: AsyncSession = Depends(get_db))
         raise HTTPException(400, "Provide account_id or all_accounts=true")
     if not ids:
         raise HTTPException(400, "No connected accounts")
-    tasks = []
     for account_id in ids:
-        task = await schedule_backup(account_id)
-        tasks.append(task)
+        await schedule_backup(account_id)
     return {"success": True, "queued_accounts": ids, "message": "Backup jobs accepted."}
 
 @app.get("/api/backups", dependencies=[Depends(require_admin)])
