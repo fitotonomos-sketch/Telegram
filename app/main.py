@@ -14,7 +14,7 @@ from .models import TelegramAccount, BackupRun, ArchiveFile, ActivityLog
 from .security import require_admin, password_matches, create_token, encrypt_secret
 from .repository import get_effective, set_setting
 from .telegram_bot import BotManager
-from .backup import run_backup, schedule_backup
+from .backup import run_backup, schedule_backup, recover_interrupted_backups, schedule_due_backups
 from .web_client import router as web_client_router
 
 settings = get_settings()
@@ -25,10 +25,12 @@ bot_manager = BotManager()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    await recover_interrupted_backups()
     async with SessionLocal() as db:
         token = await get_effective(db, "telegram_bot_token", settings.telegram_bot_token)
     if token:
         await bot_manager.start(token)
+    asyncio.create_task(schedule_due_backups())
     yield
     await bot_manager.stop()
 
